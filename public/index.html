@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Certificate Dispatcher</title>
+    <link rel="stylesheet" href="style.css"/>
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script> 
+    <!-- Using a well-known, non-versioned PDF.js link for stability -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.js"></script>
+    <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.js';</script>
+</head>
+<body>
+    <div class="container">
+        <header class="main-header">
+            <h1>Certificate Dispatcher 🚀</h1>
+            <p class="sub-heading">Automate PDF Generation and Email Delivery</p>
+        </header>
+
+        <main class="form-card">
+            <form id="excelForm" enctype="multipart/form-data">
+                
+                <div class="step">
+                    <h2>Template PDF</h2>
+                    <p class="guide">Upload the Certificate PDF. This template will be used for positioning.</p>
+                    <label class="file-upload">
+                        <input type="file" id="templateFile" name="template" accept=".pdf" required />
+                        <span class="file-name" data-default="Choose PDF Template (.pdf)">Choose PDF Template (.pdf)</span>
+                    </label>
+                </div>
+
+                <div class="step">
+                    <h2>Participant Data</h2>
+                    <p class="guide">Upload Excel/CSV data. Must contain **"Name", "Email", "Course"**, and **"Date"** columns.</p>
+                    <label class="file-upload">
+                        <input type="file" id="excelFile" name="file" accept=".xlsx,.xls,.csv" required />
+                        <span class="file-name" data-default="Choose Data File (.xlsx / .csv)">Choose Data File (.xlsx / .csv)</span>
+                    </label>
+                </div>
+
+                <div class="action-area">
+                    <button type="button" class="btn secondary" id="previewBtn">
+                        Preview & Set Positions
+                    </button>
+                    <button type="submit" class="btn primary" id="submitBtn">
+                        Generate & Send All Certificates
+                    </button>
+
+                    <div id="status" class="status-box" aria-live="polite">
+                        Ready to start.
+                    </div>
+                </div>
+            </form>
+            
+            <ul id="uploadList" class="upload-log" aria-label="Processing Status Log"></ul>
+
+        </main>
+
+        <footer>
+            <p class="footer-note">Server-side processing and SMTP setup required.</p>
+        </footer>
+    </div>
+
+    <div id="previewModal" class="modal">
+        <div class="modal-content">
+            <div class="field-selector" style="margin-bottom: 10px; flex-basis: 100%; border-bottom: 1px dashed #4a4e69; padding-bottom: 10px;">
+    <strong>Active Field to Position:</strong>
+    <label><input type="radio" name="activeField" value="Name" checked> Name</label>
+    <label><input type="radio" name="activeField" value="Course"> Course</label>
+    <label><input type="radio" name="activeField" value="Date"> Date</label>
+</div>
+            <span class="close-btn" id="closePreviewBtn">&times;</span>
+            <h2>Certificate Preview & Placement</h2>
+
+            <div class="modal-controls">
+                
+                <fieldset class="field-controls">
+                    <legend>Name Field (from "Name" column)</legend>
+                    <input type="text" id="namePlaceholder" placeholder="Enter Placeholder Text" value="[SAMPLE NAME]">
+                    <label for="fontStyle_Name">Font:</label>
+                <select id="fontStyle_Name">
+                    <option value="Helvetica-Bold">Helvetica Bold</option>
+                    <option value="Helvetica">Helvetica</option>
+                    <option value="Times-Roman">Times Roman</option>
+                    <option value="Courier">Courier</option>
+                </select>
+
+                <label for="fontColor_Name">Color:</label>
+                <input type="color" id="fontColor_Name" value="#000000">
+
+                <label for="posX_Name">X:</label>
+                <input type="number" id="posX_Name" value="250" step="5">
+                <label for="posY_Name">Y:</label>
+                <input type="number" id="posY_Name" value="300" step="5">
+            </fieldset>
+
+                <fieldset class="field-controls">
+                    <legend>Course Field (from "Course" column)</legend>
+                    <input type="text" id="coursePlaceholder" placeholder="Enter Placeholder Text" value="[SAMPLE COURSE]">
+                    <label for="fontStyle_Course">Font:</label>
+                <select id="fontStyle_Course">
+                    <option value="Helvetica">Helvetica</option>
+                    <option value="Helvetica-Bold">Helvetica Bold</option>
+                    <option value="Times-Roman">Times Roman</option>
+                    <option value="Courier">Courier</option>
+                </select>
+                
+                <label for="fontColor_Course">Color:</label>
+                <input type="color" id="fontColor_Course" value="#000000">
+
+                <label for="posX_Course">X:</label>
+                <input type="number" id="posX_Course" value="250" step="5">
+                <label for="posY_Course">Y:</label>
+                <input type="number" id="posY_Course" value="250" step="5">
+            </fieldset>
+
+                <fieldset class="field-controls">
+                    <legend>Date Field (from "Date" column)</legend>
+                    <input type="text" id="datePlaceholder" placeholder="Enter Placeholder Text" value="[DD/MM/YYYY]">
+                   <label for="fontStyle_Date">Font:</label>
+                <select id="fontStyle_Date">
+                    <option value="Helvetica">Helvetica</option>
+                    <option value="Helvetica-Bold">Helvetica Bold</option>
+                    <option value="Times-Roman">Times Roman</option>
+                    <option value="Courier">Courier</option>
+                </select>
+
+                <label for="fontColor_Date">Color:</label>
+                <input type="color" id="fontColor_Date" value="#000000">
+
+                <label for="posX_Date">X:</label>
+                <input type="number" id="posX_Date" value="500" step="5">
+                <label for="posY_Date">Y:</label>
+                <input type="number" id="posY_Date" value="100" step="5">
+            </fieldset>
+                <button type="button" id="applyPositionBtn" class="btn primary small">Apply & Refresh Preview</button>
+            </div>
+            
+                <div class="preview-area-container">
+                   <canvas id="pdfCanvas" class="pdf-canvas"></canvas>
+                   <div id="draggableMarker" class="draggable-marker">
+                   <span id="markerText">[SAMPLE TEXT]</span>
+                   </div>
+                </div>
+            
+            <p class="position-note">
+                Coordinates (X, Y) are measured from the **bottom-left corner** of the PDF page.
+            </p>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
